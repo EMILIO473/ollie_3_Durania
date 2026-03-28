@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ollie Ganadero - Sistema Inteligente</title>
+    
+    <link rel="stylesheet" href="mu2.css">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+
+    <section id="section-login" class="full-screen-center">
+        <div class="card login-card">
+            <h2 style="text-align:center;">🐮 OLLIE GANADERO</h2>
+            <p>Sistema de Gestión Inteligente</p>
+            <br>
+            <input type="text" id="log-user" class="input-modern" placeholder="Usuario">
+            <input type="password" id="log-pass" class="input-modern" placeholder="Contraseña">
+            
+            <button onclick="login()" class="btn-primary">Entrar</button>
+            <button onclick="showRegUser()" class="btn-success" style="background:#27ae60;">Registrarse</button>
+        </div>
+    </section>
+
+    <section id="section-registro-user" class="full-screen-center hidden">
+        <div class="card" style="width: 500px; max-height: 90vh; overflow-y: auto;">
+            <h2>📝 Nuevo Registro</h2>
+            <form id="form-registro-user" enctype="multipart/form-data">
+                
+                <label>Tipo de Usuario:</label>
+                <select name="tipo_registro" class="input-modern" onchange="cambiarFormulario(this.value)">
+                    <option value="ganadero">Ganadero</option>
+                    <option value="veterinario">Veterinario</option>
+                </select>
+
+                <input type="text" name="user" class="input-modern" placeholder="Usuario (para entrar)" required>
+                <input type="password" name="pass" class="input-modern" placeholder="Contraseña" required>
+                <input type="text" name="nombre" class="input-modern" placeholder="Nombre Completo" required>
+                <input type="date" name="fecha_nac" class="input-modern" required>
+                <input type="text" name="telefono" class="input-modern" placeholder="Teléfono" required>
+                
+                <label>Doc. Identidad (PDF/Foto):</label>
+                <input type="file" name="pdf_identidad" class="input-modern" accept=".pdf,.jpg,.png" required>
+
+                <div id="campos-ganadero">
+                    <h3>Datos de Finca</h3>
+                    <input type="text" name="finca" class="input-modern" placeholder="Nombre de la Finca">
+                    <input type="text" name="upp" class="input-modern" placeholder="Clave UPP">
+                    
+                    <label>Título de Propiedad (PDF):</label>
+                    <input type="file" name="pdf_propiedad" class="input-modern" accept=".pdf,.jpg,.png">
+                    
+                    <label>Firma Jefe 1 (Imagen):</label>
+                    <input type="file" name="firma_jefe1" class="input-modern" accept=".png,.jpg,.jpeg">
+                    
+                    <label>Firma Jefe 2 (Imagen):</label>
+                    <input type="file" name="firma_jefe2" class="input-modern" accept=".png,.jpg,.jpeg">
+                </div>
+
+                <div id="campos-veterinario" class="hidden">
+                    <h3>Perfil Profesional</h3>
+                    <textarea name="desc_prof" class="input-modern" placeholder="Descripción de experiencia..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">Enviar Registro</button>
+                <button type="button" onclick="showLogin()" class="btn-danger">Cancelar</button>
+            </form>
+        </div>
+    </section>
+
+    <div id="app-container" class="hidden">
+        
+        <aside class="sidebar">
+            <div class="brand">🐮 OLLIE V5.0</div>
+            <nav>
+                <a onclick="nav('inicio')"><i class="fas fa-home"></i> Inicio</a>
+                <a onclick="nav('mis-animales')"><i class="fas fa-cow"></i> Mis Animales</a>
+                <a onclick="nav('mercado')"><i class="fas fa-shopping-cart"></i> Mercado</a>
+                <a onclick="nav('veterinarios')"><i class="fas fa-user-md"></i> Veterinarios</a>
+                
+                <a onclick="nav('extractor')"><i class="fas fa-file-invoice"></i> Extractor Ollie</a>
+
+                <a onclick="nav('chat')">
+                    <i class="fas fa-comments"></i> Chat 
+                    <span id="badge-chat" class="notificacion-badge hidden">0</span>
+                </a>
+                
+                <a onclick="nav('remo')"><i class="fas fa-map-marked-alt"></i> REMO / Mapa</a>
+                
+                <div id="nav-admin" class="hidden">
+                    <hr style="border-color:#34495e; margin: 10px 0;">
+                    <a onclick="nav('admin-panel')">
+                        <i class="fas fa-shield-alt"></i> Administración
+                        <span id="badge-admin" class="notificacion-badge hidden">0</span>
+                    </a>
+                </div>
+
+                <a onclick="logout()" style="color:#e74c3c; margin-top: 20px;"><i class="fas fa-sign-out-alt"></i> Salir</a>
+            </nav>
+        </aside>
+
+        <main>
+            <header style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 id="header-title" style="border:none; margin:0;">Bienvenido</h2>
+                <div id="user-display" style="font-weight:bold; color:#2c3e50;">Usuario</div>
+            </header>
+
+            <div id="alerta-global" class="hidden" style="padding:15px; margin-bottom:20px; border-radius:5px; font-weight:bold; text-align:center; color:white; animation: parpadeo 2s infinite;">
+            </div>
+
+            <div id="tab-inicio" class="tab">
+                <div class="card">
+                    <h3>👋 ¡Hola, bienvenido a Ollie!</h3>
+                    <p>Gestiona la salud de tu ganado, revisa historial médico y controla movilizaciones.</p>
+                    <div style="margin-top:20px; text-align:center;">
+                        <i class="fas fa-heartbeat" style="font-size: 50px; color:#e74c3c;"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-mis-animales" class="tab hidden">
+                <div style="display:flex; justify-content:space-between;">
+                    <h2>Mis Animales</h2>
+                    <button onclick="toggleModal('modal-cow')" class="btn-primary" style="width:auto;">+ Nuevo Animal</button>
+                </div>
+                <div class="grid-cards" id="lista-animales">
+                </div>
+            </div>
+
+            <div id="tab-mercado" class="tab hidden">
+                <h2>Mercado Ganadero</h2>
+                <div class="grid-cards" id="mercado-grid"></div>
+            </div>
+
+            <div id="tab-veterinarios" class="tab hidden">
+                <h2>Directorio Veterinario</h2>
+                <div class="grid-cards" id="lista-vets"></div>
+            </div>
+
+            <div id="tab-chat" class="tab hidden">
+                <h2>Mensajería</h2>
+                <div class="chat-layout">
+                    <div class="chat-users" id="chat-users-list"></div>
+                    <div class="chat-window">
+                        <div style="padding:15px; background:#f0f0f0; border-bottom:1px solid #ddd; font-weight:bold;" id="chat-header-name">
+                            Selecciona un chat...
+                        </div>
+                        <div class="chat-msgs" id="chat-msgs"></div>
+                        <div class="chat-input">
+                            <input type="text" id="chat-text" placeholder="Escribe un mensaje... (Presiona Enter)">
+                            <button onclick="sendMsg()"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-remo" class="tab hidden">
+                <h2>Registro de Movilización (REMO)</h2>
+                <div style="display:flex; gap:20px; flex-wrap: wrap;">
+                    <div class="card" style="flex:1; min-width: 300px;">
+                        <h3>Nueva Guía</h3>
+                        <form id="form-remo" enctype="multipart/form-data">
+                            <label>Animal:</label>
+                            <select id="remo-animal-select" name="animal_id" class="input-modern" required></select>
+                            
+                            <input type="text" name="origen" class="input-modern" placeholder="Lugar Origen (Ej: Rancho La Paz)" required>
+                            <input type="text" name="destino" class="input-modern" placeholder="Lugar Destino (Ej: Rastro Municipal)" required>
+                            
+                            <label>Guía de Tránsito (PDF/Foto):</label>
+                            <input type="file" name="pdf_guia" class="input-modern" accept=".pdf,.jpg,.png" required>
+                            
+                            <button type="submit" class="btn-primary">Registrar y Trazar Ruta</button>
+                        </form>
+                    </div>
+                    <div style="flex:2; min-width: 300px;">
+                        <div id="map" style="height: 500px; width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-admin-panel" class="tab hidden">
+                <h2>Panel de Administración</h2>
+                <div class="card">
+                    <h3>🔔 Solicitudes Pendientes</h3>
+                    <div id="lista-pendientes"><p>Cargando...</p></div>
+                </div>
+                
+                <div id="super-admin-zone" class="hidden" style="margin-top:20px;">
+                    <div class="card" style="background:#fff3cd;">
+                        <h3>👑 Crear Nuevo Admin</h3>
+                        <form id="form-new-admin">
+                            <input type="text" name="user" class="input-modern" placeholder="Usuario Admin" required>
+                            <input type="password" name="pass" class="input-modern" placeholder="Contraseña" required>
+                            <input type="text" name="nombre" class="input-modern" placeholder="Nombre" required>
+                            <button type="submit" class="btn-primary">Crear Admin</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-extractor" class="tab hidden">
+                <h2>Ollie V5.0 - Extractor de Solicitudes</h2>
+                
+                <div class="card">
+                    <h3>📂 Carga de Documento</h3>
+                    <p>Sube el PDF de la solicitud de aretes azules para extraer la UPP y los SINIIGAs automáticamente.</p>
+                    
+                    <div class="upload-section">
+                        <input type="file" id="pdf_file" accept=".pdf" class="input-modern" style="border:none; background:transparent;">
+                        <button onclick="procesarDocumento()" id="btn-procesar" class="btn-primary" style="width:auto; padding: 10px 30px;">
+                            Escanear Documento
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:20px;">
+                    <label><strong>Unidad de Producción (UPP) Detectada:</strong></label>
+                    <input type="text" id="resultado_upp" class="input-modern" readonly 
+                           style="background:#f1f8ff; font-size:18px; color:var(--primary);" 
+                           placeholder="Esperando escaneo...">
+                </div>
+
+                <div class="card">
+                    <h3>📋 Lista de Aretes (SINIIGA)</h3>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table id="tabla_siniigas">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Número de Arete (10 Dígitos)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpo_tabla">
+                                <tr>
+                                    <td colspan="2" style="text-align:center; color:#999;">Ningún dato procesado aún.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>          
+        </main>
+    </div>
+
+    <div id="modal-cow" class="modal hidden">
+        <div class="modal-content">
+            <h3>Registrar Nuevo Animal</h3>
+            <form id="form-cow" enctype="multipart/form-data">
+                <input type="text" name="siniiga" class="input-modern" placeholder="SINIIGA" required>
+                <input type="text" name="nombre" class="input-modern" placeholder="Nombre / Arete" required>
+                
+                <select name="raza" class="input-modern">
+                    <option value="Angus">Angus</option>
+                    <option value="Hereford">Hereford</option>
+                    <option value="Brahman">Brahman</option>
+                    <option value="Holstein">Holstein</option>
+                    <option value="Charolais">Charolais</option>
+                    <option value="Criollo">Criollo</option>
+                </select>
+
+                <select name="sexo" class="input-modern">
+                    <option value="Hembra">Hembra</option>
+                    <option value="Macho">Macho</option>
+                </select>
+
+                <input type="number" name="peso" class="input-modern" placeholder="Peso (kg)" required>
+                
+                <label>Foto del Animal:</label>
+                <input type="file" name="foto_animal" class="input-modern" accept="image/*" required>
+                
+                <label>Certificado (PDF):</label>
+                <input type="file" name="pdf_animal" class="input-modern" accept=".pdf,.jpg,.png">
+
+                <button type="submit" class="btn-success">Guardar</button>
+                <button type="button" onclick="toggleModal('modal-cow')" class="btn-danger">Cerrar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-historial" class="modal hidden">
+        <div class="modal-content" style="width: 500px; max-height: 90vh; overflow-y: auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 id="historial-titulo">Historial Médico</h3>
+                <button onclick="cerrarHistorial()" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+            </div>
+            
+            <div id="historial-lista" class="historial-list">
+                <p>Cargando datos...</p>
+            </div>
+
+            <hr style="margin: 15px 0;">
+            
+            <h4>➕ Agregar Evento / Diagnóstico</h4>
+            <p style="font-size:12px; color:#666; margin-bottom:10px;">Registra vacunas, enfermedades o cambios de estado.</p>
+            
+            <label>Tipo de Evento:</label>
+            <select id="evento-tipo" class="input-modern">
+                <option value="Vacuna">💉 Vacunación</option>
+                <option value="Enfermedad">🦠 Enfermedad Detectada</option>
+                <option value="Revision">🩺 Revisión General</option>
+                <option value="Curacion">🩹 Curación / Tratamiento</option>
+            </select>
+
+            <label>Estado de Salud (Actualiza el marco):</label>
+            <select id="evento-estado" class="input-modern">
+                <option value="Sano">✅ Animal Sano (Marco Verde)</option>
+                <option value="Enfermo">⚠️ Enfermo (Marco Amarillo)</option>
+                <option value="Cuarentena">🚨 CUARENTENA (Marco Rojo)</option>
+            </select>
+
+            <textarea id="evento-desc" class="input-modern" placeholder="Descripción detallada..." rows="3"></textarea>
+
+            <button onclick="guardarEventoMedico()" class="btn-primary" style="width:100%;">Guardar Registro</button>
+            <br><br>
+            <button onclick="cerrarHistorial()" class="btn-danger" style="width:100%;">Cerrar Ventana</button>
+        </div>
+    </div>
+
+    <script src="MU3.js"></script>
+
+</body>
+</html>
